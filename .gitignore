@@ -1,0 +1,22 @@
+# 依赖与虚拟环境
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# 评估运行产物（体积大，含逐样本 trace）
+logs/
+*.eval
+_*.log
+_*.py
+!_tool/
+
+# 本机路径与临时文件
+.env
+*.tmp
+Thumbs.db
+.DS_Store
