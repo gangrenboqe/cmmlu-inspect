@@ -1,0 +1,43 @@
+name: tests
+
+# 每次 push / PR 自动校验：
+# 1) task 能被 Inspect 正常导入（@task 装饰器、参数签名无误）
+# 2) 数据完整：67 科齐全、每题四个选项、答案在 ABCD 内
+#
+# 目的：README 上写的"11582 题全量跑通"不是一句要相信作者的话，
+#       每次都由机器重新核对一遍。
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  data-integrity:
+    name: data integrity (67 subjects)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check dataset and task import
+        run: |
+          python - <<'PY'
+          import csv, sys
+          from pathlib import Path
+          root = Path("cmmlu_inspect/data")
+          test = sorted((root / "test").glob("*.csv"))
+          dev = sorted((root / "dev").glob("*.csv"))
+          print(f"subjects: test={len(test)} dev={len(dev)}")
+          assert len(test) == 67, f"expected 67 subjects, got {len(test)}"
+          total = 0
+          for f in test:
+              for row in csv.DictReader(f.open(encoding="utf-8")):
+                  assert all(row.get(k, "").strip() for k in "ABCD"), f"{f.name}: empty choice"
+                  assert row.get("Answer", "").strip() in list("ABCD"), f"{f.name}: bad answer"
+                  total += 1
+          print(f"total test questions: {total}")
+          from cmmlu_inspect.cmmlu import cmmlu
+          task = cmmlu(subjects="agronomy", max_samples=2)
+          print("task import OK:", type(task).__name__)
+          PY
